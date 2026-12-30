@@ -5,7 +5,6 @@ on:
   push:
     branches: [ main ]
 
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,14 +23,29 @@ jobs:
           path: |
             ~/.buildozer
             .buildozer
-          key: buildozer-naqshai-savdo-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          key: buildozer-naqshai-savdo-v6-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
 
       - name: Install system dependencies
         run: |
           sudo apt-get update --fix-missing
-          sudo apt-get install -y --no-install-recommends git zip unzip openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev python3-setuptools
+          sudo apt-get install -y --no-install-recommends git zip unzip curl openjdk-17-jdk autoconf libtool pkg-config zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev python3-setuptools
           pip install --upgrade pip wheel cython==0.29.36 buildozer
 
+      - name: Install Android SDK & Build-Tools 33.0.2
+        run: |
+          SDK_DIR="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK_DIR/cmdline-tools"
+          if [ ! -d "$SDK_DIR/cmdline-tools/latest" ]; then
+            curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o cmdline-tools.zip
+            unzip -q cmdline-tools.zip -d "$SDK_DIR/cmdline-tools"
+            mv "$SDK_DIR/cmdline-tools/cmdline-tools" "$SDK_DIR/cmdline-tools/latest"
+            rm cmdline-tools.zip
+          fi
+          yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null
+          "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.2"
 
       - name: Build Android APK
         run: buildozer android debug
